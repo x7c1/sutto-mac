@@ -28,7 +28,19 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
+
+      # Checks against GitHub that each commit in actions.lock is the one its
+      # tag points to. Pull requests that only bump actions can merge without
+      # human review, so this has to run in the required check.
+      - name: Verify the actions lockfile
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Use the same version to regenerate the lockfile. Pick an immutable
+          # release, so that the tag cannot be moved later.
+          gh extension install github/gh-actions-lock --pin v0.5.1
+          gh actions-lock --verify --fail-on-warning
 
       - name: Print Swift version
         run: swift --version
@@ -36,7 +48,7 @@ jobs:
       # There are no external dependencies today, so this mainly speeds up
       # incremental compilation of our own targets between runs.
       - name: Cache SwiftPM build directory
-        uses: actions/cache@v6
+        uses: actions/cache@v6.1.0
         with:
           path: .build
           key: swiftpm-${{ runner.os }}-${{ hashFiles('Package.swift', 'Package.resolved') }}
